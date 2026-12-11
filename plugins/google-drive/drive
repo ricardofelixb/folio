@@ -3,7 +3,7 @@
 root=$HOME/.folio-google-drive
 
 remotes() {
-  rclone listremotes --json --ask-password=false
+  rclone listremotes --json --ask-password=false -q
 }
 
 mountpoint() {
