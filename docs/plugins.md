@@ -604,3 +604,16 @@ there.
 **transcode** transcodes pictures (`magick`) and videos (`ffmpeg`) from a
 right-click submenu, saving each alongside its source without overwriting
 existing files.
+
+**google-drive** lists rclone's Google Drive remotes in the sidebar. Without
+one, choose **Sign in to Google Drive** to authorize rclone in your browser.
+This uses rclone's shared OAuth client, which rclone is retiring. Folio
+also lists remotes you set up yourself with your own
+[OAuth client](https://rclone.org/drive/#making-your-own-client-id).
+
+Opening a drive mounts it until you log out. Files are fetched on demand,
+and rclone caches the data it reads and writes, targeting 10 GiB per mount
+by default. Set `RCLONE_CACHE_DIR`, `RCLONE_VFS_CACHE_MAX_SIZE` or
+`RCLONE_VFS_CACHE_MAX_AGE` in the systemd user environment before opening a
+drive to change the cache. **Share > Google Drive Link** copies a link that
+anyone with the link can open if the drive's sharing policy allows it.

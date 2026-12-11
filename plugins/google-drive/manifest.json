@@ -1,0 +1,10 @@
+{
+  "folio": 1,
+  "requires": ["rclone"],
+  "poll": { "command": ["./poll"], "every": 10 },
+  "section": { "title": "Google Drive" },
+  "actions": [
+    { "id": "link", "label": "Google Drive Link", "menu": "share", "under": ["~/.folio-google-drive/"],
+      "single": true, "command": ["./link"], "busy": "Getting a Google Drive link for %1…" }
+  ]
+}

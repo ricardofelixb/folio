@@ -1,0 +1,24 @@
+#!/bin/sh
+. ./drive
+
+[ "$#" -eq 1 ] || drive_error 'Select a file or folder on Google Drive.'
+case "$1" in
+  "$root"/drive-*/*) entry=${1#"$root"/drive-} ;;
+  *) drive_error 'Select a file or folder on Google Drive.' ;;
+esac
+remote=${entry%%/*}
+file=${entry#*/}
+case "$remote" in
+  ''|-*|*:*) drive_error 'Select a file or folder on Google Drive.' ;;
+esac
+case "/$file/" in
+  *'/../'*|*'/./'*|*'//'*) drive_error 'Select a file or folder on Google Drive.' ;;
+esac
+mounted "$(mountpoint "$remote")" "$remote" || drive_error 'Google Drive remote %1 is not mounted.' "$remote"
+
+name=${file##*/}
+url=$(rclone link "$remote:$file" --ask-password=false) || drive_error 'Could not get a Google Drive link for %1.' "$name"
+case "$url" in
+  https://*) jq -cn --arg url "$url" --arg name "$name" '{copy: $url, notice: ["Google Drive link for %1 copied.", $name]}' ;;
+  *) drive_error 'Could not get a Google Drive link for %1.' "$name" ;;
+esac
