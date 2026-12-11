@@ -12,11 +12,13 @@ fi
 printf '%s\n' "$names" | while IFS= read -r remote; do
   valid_name "$remote" || continue
   status=
-  if mounted "$(mountpoint "$remote")" "$remote" && systemctl --user --quiet is-active "$(unit_for "$remote")"; then
+  point=$(mountpoint "$remote")
+  if mounted "$point" "$remote" && systemctl --user --quiet is-active "$(unit_for "$remote")"; then
     status=Mounted
   fi
-  jq -cn --arg remote "$remote" --arg status "$status" '
-    {id: ("remote:" + $remote), name: $remote, icon: "drive.svg", open: {run: ["./open", $remote]}}
+  jq -cn --arg remote "$remote" --arg status "$status" --arg point "$point" '
+    {id: ("remote:" + $remote), name: $remote, icon: "drive.svg",
+     open: {run: ["./open", $remote], folder: $point}}
     | if $status == "" then . else . + {subtitle: $status} end
   '
 done | jq -s '{items: .}'
