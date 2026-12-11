@@ -1,0 +1,30 @@
+#!/bin/sh
+. ./drive
+
+[ "$#" -eq 1 ] || drive_error 'Select a file or folder on Google Drive.'
+case "$1" in
+  "$root"/*/*) entry=${1#"$root"/} ;;
+  *) drive_error 'Select a file or folder on Google Drive.' ;;
+esac
+label=${entry%%/*}
+file=${entry#*/}
+valid_name "$label" || drive_error 'Select a file or folder on Google Drive.'
+case "/$file/" in
+  *'/../'*|*'/./'*|*'//'*) drive_error 'Select a file or folder on Google Drive.' ;;
+esac
+remote=$(mount_table --mountpoint "$root/$label" | jq -r '
+  .filesystems[0].source | strings | select(endswith(":")) | rtrimstr(":")
+')
+valid_name "$remote" || drive_error 'Google Drive remote %1 is not mounted.' "$label"
+
+name=${file##*/}
+# List the parent: lsjson --stat treats a folder as a root and omits its ID.
+listing=$(rclone lsjson --ask-password=false "$remote:${file%"$name"}") || drive_error 'Could not get a Google Drive link for %1.' "$name"
+printf '%s\n' "$listing" | jq -ce --arg name "$name" '
+  [.[] | select(.Name == $name)] | select(length == 1) | .[0]
+  # For a shortcut, rclone appends a tab and the shortcut ID to the target ID.
+  | select(.IsDir | type == "boolean")
+  | (.ID | strings | split("\t")[0] | select(test("\\A[A-Za-z0-9_-]+\\z"))) as $id
+  | (if .IsDir then "drive/folders/\($id)" else "file/d/\($id)/view" end) as $path
+  | {copy: "https://drive.google.com/\($path)", notice: ["Google Drive link for %1 copied.", $name]}
+' || drive_error 'Could not get a Google Drive link for %1.' "$name"

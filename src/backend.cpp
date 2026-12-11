@@ -110,6 +110,9 @@ QString Backend::title() const {
         return m_plugins ? m_plugins->views().value(p).toMap().value("title").toString() : p;
     if (p == trashPath())
         return tr("Trash");
+    if (const auto [folder, name] = m_plugins ? m_plugins->mountedFolder(p) : std::pair<QString, QString>{};
+        folder == p)
+        return name;
     if (p == m_home)
         return tr("Home");
     if (p == "/")
@@ -123,8 +126,8 @@ QString Backend::title() const {
 
 QVariantList Backend::crumbs() const {
     // Breadcrumbs start at the nearest root that means something to a person:
-    // ~ for home, another machine's name for its mount, a drive's name for
-    // a drive, / otherwise.
+    // a plugin item's name for the folder it mounts, ~ for home, another
+    // machine's name for its mount, a drive's name for a drive, / otherwise.
     const QString p = path();
     if (p == FolderModel::recentPath())
         return {QVariantMap{{"name", tr("Recents")}, {"path", p}}};
@@ -135,7 +138,11 @@ QVariantList Backend::crumbs() const {
         return {QVariantMap{{"name", tr("Trash")}, {"path", p}}};
     QString base = "/";
     QString label = "/";
-    if (p == m_home || p.startsWith(m_home + "/")) {
+    const auto [mounted, mountedName] = m_plugins ? m_plugins->mountedFolder(p) : std::pair<QString, QString>{};
+    if (!mounted.isEmpty()) {
+        base = mounted;
+        label = mountedName;
+    } else if (p == m_home || p.startsWith(m_home + "/")) {
         base = m_home;
         label = "~";
     } else if (p.startsWith(gvfsRoot() + "/")) {

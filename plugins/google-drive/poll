@@ -1,0 +1,24 @@
+#!/bin/sh
+. ./drive
+
+# listremotes only reads local configuration, and JSON preserves spaces in names.
+config=$(remotes) || exit 1
+names=$(printf '%s\n' "$config" | jq -r '.[] | select(.type == "drive") | .name') || exit 1
+if [ -z "$names" ]; then
+  echo '{"items":[{"id":"sign-in","name":"Sign in to Google Drive","icon":"drive.svg","open":{"run":["./sign-in"]}}],"actions":[]}'
+  exit 0
+fi
+
+printf '%s\n' "$names" | while IFS= read -r remote; do
+  valid_name "$remote" || continue
+  status=
+  point=$(mountpoint "$remote")
+  if mounted "$point" "$remote" && systemctl --user --quiet is-active "$(unit_for "$remote")"; then
+    status=Mounted
+  fi
+  jq -cn --arg remote "$remote" --arg status "$status" --arg point "$point" '
+    {id: ("remote:" + $remote), name: $remote, icon: "drive.svg",
+     open: {run: ["./open", $remote], folder: $point}}
+    | if $status == "" then . else . + {subtitle: $status} end
+  '
+done | jq -s '{items: .}'

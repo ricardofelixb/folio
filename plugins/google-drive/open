@@ -1,0 +1,59 @@
+#!/bin/sh
+. ./drive
+
+remote=${1-}
+valid_name "$remote" || drive_error 'Invalid Google Drive remote.'
+
+config=$(remotes) || exit 1
+printf '%s\n' "$config" | jq -e --arg name "$remote" '
+  any(.[]; .name == $name and .type == "drive")
+' >/dev/null || drive_error 'Google Drive remote %1 no longer exists.' "$remote"
+
+if pending && [ "$remote" = "$pending_remote" ] && unfinished "$remote"; then
+  exec ./sign-in
+fi
+
+umask 077
+mkdir -p -- "$root" || exit 1
+unit=$(unit_for "$remote") || exit 1
+exec 9>"$root/.$unit.lock"
+flock -w 25 9 || drive_error 'Timed out waiting to mount %1.' "$remote"
+point=$(mountpoint "$remote")
+
+[ ! -L "$point" ] || drive_error 'Mount path for %1 is already in use.' "$remote"
+if mounted "$point" "$remote"; then
+  if reason=$(LC_ALL=C timeout -k 1s 2s stat -- "$point" 2>&1); then
+    jq -cn --arg path "$point" '{path: $path}'
+    exit
+  fi
+  case "$reason" in
+    *'Transport endpoint is not connected'*)
+      timeout -k 1s 3s fusermount3 -uz -- "$point" || drive_error 'Could not unmount %1.' "$remote"
+      point=$root/$remote ;;
+    *) drive_error 'Google Drive mount for %1 is not responding.' "$remote" ;;
+  esac
+fi
+
+if [ -L "$point" ] || findmnt --kernel --nocanonicalize --mountpoint "$point" >/dev/null; then
+  drive_error 'Mount path for %1 is already in use.' "$remote"
+fi
+
+mkdir -p -- "$point" || exit 1
+rclone=$(command -v rclone) || exit 1
+set --
+[ "${RCLONE_CONFIG+x}" != x ] || set -- "--setenv=RCLONE_CONFIG=$RCLONE_CONFIG"
+
+# rclone notifies systemd once the mount is ready. Set cache defaults inside
+# the unit, where rclone sees the user's systemd environment, not Folio's.
+if ! timeout -k 1s 25s systemd-run --user --quiet --collect --unit="$unit" \
+    --property=PartOf=graphical-session.target --property=TimeoutStartSec=20s \
+    --property=SuccessExitStatus=143 --service-type=notify --expand-environment=no "$@" -- /bin/sh -c '
+      set -- "$@" --vfs-cache-mode=full --ask-password=false
+      [ "${RCLONE_VFS_CACHE_MAX_AGE+x}" = x ] || set -- "$@" --vfs-cache-max-age=876000h
+      [ "${RCLONE_VFS_CACHE_MAX_SIZE+x}" = x ] || set -- "$@" --vfs-cache-max-size=10G
+      exec "$@"
+    ' folio-google-drive "$rclone" mount "$remote:" "$point" --devname "$remote:" || ! mounted "$point" "$remote"; then
+  drive_error 'Could not mount %1. See the journal for %2.' "$remote" "$unit"
+fi
+
+jq -cn --arg path "$point" '{path: $path}'

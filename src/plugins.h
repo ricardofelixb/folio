@@ -153,6 +153,9 @@ public:
     // The name of the item whose mount is `folder`, for the path bar; empty
     // when no item mounts there.
     QString nameForMount(const QString &folder) const;
+    // The folder a command item mounts that holds `path`, and the item's
+    // name, for the path bar; empty when none does.
+    std::pair<QString, QString> mountedFolder(const QString &path) const;
     bool hasView(const QString &path) const { return m_views.contains(path); }
 
     // Opening an item from a section of opened rows (or its view) puts it

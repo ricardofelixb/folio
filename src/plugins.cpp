@@ -689,8 +689,9 @@ QString Plugins::icon(const Manifest &plugin, const QString &name) const {
 
 QVariantMap Plugins::itemMap(const Manifest &plugin, const Item &item) const {
     // Where it's lit in the sidebar: inside the folder it opens (only an
-    // absolute path is one), or inside the mount, wherever GVfs puts it.
-    QString folder = QDir::cleanPath(expand(item.open.value("path").toString()));
+    // absolute path is one), the folder a command mounts, or inside the
+    // mount, wherever GVfs puts it.
+    QString folder = QDir::cleanPath(expand(item.open.value(item.open.contains("run") ? "folder" : "path").toString()));
     if (QDir::isRelativePath(folder))
         folder.clear();
     const QString root = item.open.contains("mount") ? Mounter::folderFor(item.open.value("mount").toString()) : folder;
@@ -762,6 +763,18 @@ QString Plugins::nameForMount(const QString &folder) const {
         for (const Item &item : output.items)
             if (item.open.contains("mount") && Mounter::folderFor(item.open.value("mount").toString()) == folder)
                 return item.name;
+    return {};
+}
+
+std::pair<QString, QString> Plugins::mountedFolder(const QString &path) const {
+    for (const Output &output : m_outputs)
+        for (const Item &item : output.items) {
+            if (!item.open.contains("run"))
+                continue;
+            const QString folder = QDir::cleanPath(expand(item.open.value("folder").toString()));
+            if (!QDir::isRelativePath(folder) && (path == folder || path.startsWith(folder + "/")))
+                return {folder, item.name};
+        }
     return {};
 }
 

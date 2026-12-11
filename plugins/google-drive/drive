@@ -1,0 +1,52 @@
+# Shared by the Google Drive commands. The manifest's `under` uses this same
+# hidden folder so mounts don't also appear as folders in Folio's Home.
+root=$HOME/.folio-google-drive
+
+remotes() {
+  rclone listremotes --json --ask-password=false -q
+}
+
+valid_name() {
+  case "$1" in
+    ''|.*|-*|*/*|*:*) return 1 ;;
+  esac
+}
+
+mount_table() {
+  findmnt --kernel --nocanonicalize --json --list --types fuse.rclone --output TARGET,SOURCE "$@"
+}
+
+mountpoint() {
+  # Keep the current path until unmount, including mounts from older versions.
+  current=$(mount_table --source "$1:" | jq -r --arg root "$root/" '
+    first(.filesystems[]?.target | select(startswith($root))
+          | select(ltrimstr($root) | test("^[^./][^/]*$"))) // empty
+  ')
+  printf '%s\n' "${current:-$root/$1}"
+}
+
+unit_for() {
+  hash=$(printf '%s' "$1" | sha256sum) || return 1
+  printf 'folio-google-drive-%s.service\n' "${hash%% *}"
+}
+
+mounted() {
+  # Read the kernel table without following the path into FUSE.
+  findmnt --kernel --nocanonicalize --mountpoint "$1" --source "$2:" --types fuse.rclone >/dev/null
+}
+
+drive_error() {
+  jq -cn --args '$ARGS.positional | {error: .}' -- "$@"
+  exit 1
+}
+
+pending() {
+  [ -f "$root/.sign-in-pending" ] && IFS= read -r pending_remote < "$root/.sign-in-pending"
+}
+
+unfinished() {
+  config=$(rclone config dump --ask-password=false) || return 2
+  printf '%s\n' "$config" | jq -e --arg name "$1" '
+    .[$name] | .type == "drive" and ((.token // "") == "")
+  ' >/dev/null
+}

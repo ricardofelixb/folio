@@ -406,6 +406,7 @@ An item's `open` is one of:
 | `{"path": "/some/folder"}` | Folio goes to that folder, an absolute path or one starting with `~`. |
 | `{"mount": "sftp://host/", "verified": true}` | Folio mounts the URL through GVfs (`sftp://`, `smb://`, `davs://`, anything GVfs mounts) and goes to the URL's folder. A URL naming only a server lands in the folder at your home's path on it when there is one (one person's machines tend to share a layout), or its top otherwise. A password request is asked in the window. `verified` says the plugin has already made sure who's on the other end, as Tailscale does, so Folio answers GVfs's host-key questions yes; without it, Folio asks you, as it does for an address typed in the path bar. |
 | `{"run": ["./wake", "studio"]}` | Folio runs the command as it runs an action, and acts on its [result](#results). |
+| `{"run": ["./open", "work"], "folder": "~/.drives/work"}` | The same, for a command that mounts a folder: `folder` is where. The item's row is lit anywhere inside it, and the path bar and columns start there, under the item's name. |
 
 ## Actions
 
@@ -604,3 +605,20 @@ there.
 **transcode** transcodes pictures (`magick`) and videos (`ffmpeg`) from a
 right-click submenu, saving each alongside its source without overwriting
 existing files.
+
+**google-drive** lists rclone's Google Drive remotes in the sidebar. Without
+one, choose **Sign in to Google Drive** to authorize rclone in your browser.
+This uses rclone's shared OAuth client, which rclone is retiring. Folio
+also lists remotes you set up yourself with your own
+[OAuth client](https://rclone.org/drive/#making-your-own-client-id).
+
+rclone 1.76 does not expose the Google account email. Folio uses the remote
+name for the sidebar item and its folder under `~/.folio-google-drive/`.
+Adding a remote does not change an existing mount's path.
+
+Opening a drive mounts it until you log out. Files are fetched on demand,
+and rclone caches the data it reads and writes, targeting 10 GiB per mount
+by default. Set `RCLONE_CACHE_DIR`, `RCLONE_VFS_CACHE_MAX_SIZE` or
+`RCLONE_VFS_CACHE_MAX_AGE` in the systemd user environment before opening a
+drive to change the cache. **Share > Google Drive Link** copies a link to
+the selected file or folder without changing who can open it.

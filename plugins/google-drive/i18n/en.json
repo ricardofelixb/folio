@@ -1,0 +1,20 @@
+{
+  "Google Drive": "Google Drive",
+  "Sign in to Google Drive": "Sign in to Google Drive",
+  "Mounted": "Mounted",
+  "Google Drive Link": "Google Drive Link",
+  "Getting a Google Drive link for %1…": "Getting a Google Drive link for %1…",
+  "Google Drive link for %1 copied.": "Google Drive link for %1 copied.",
+  "Could not get a Google Drive link for %1.": "Could not get a Google Drive link for %1.",
+  "Select a file or folder on Google Drive.": "Select a file or folder on Google Drive.",
+  "Google Drive remote %1 is not mounted.": "Google Drive remote %1 is not mounted.",
+  "Google Drive remote %1 no longer exists.": "Google Drive remote %1 no longer exists.",
+  "Invalid Google Drive remote.": "Invalid Google Drive remote.",
+  "Timed out waiting to mount %1.": "Timed out waiting to mount %1.",
+  "Mount path for %1 is already in use.": "Mount path for %1 is already in use.",
+  "Could not unmount %1.": "Could not unmount %1.",
+  "Google Drive mount for %1 is not responding.": "Google Drive mount for %1 is not responding.",
+  "Could not mount %1. See the journal for %2.": "Could not mount %1. See the journal for %2.",
+  "Google Drive sign-in is already running.": "Google Drive sign-in is already running.",
+  "Could not sign in to Google Drive.": "Could not sign in to Google Drive."
+}

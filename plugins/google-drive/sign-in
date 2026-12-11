@@ -1,0 +1,30 @@
+#!/bin/sh
+. ./drive
+
+umask 077
+mkdir -p -- "$root" || exit 1
+exec 9>"$root/.sign-in.lock"
+flock -n 9 || drive_error 'Google Drive sign-in is already running.'
+
+config=$(remotes) || exit 1
+# rclone can save an incomplete remote before OAuth finishes. Reuse only the
+# unfinished remote we created, even if Folio was closed during sign-in.
+if pending && unfinished "$pending_remote"; then
+  remote=$pending_remote
+else
+  remote=google-drive
+  suffix=1
+  while printf '%s\n' "$config" | jq -e --arg name "$remote" 'any(.[]; .name == $name)' >/dev/null; do
+    suffix=$((suffix + 1))
+    remote=google-drive-$suffix
+  done
+fi
+printf '%s\n' "$remote" > "$root/.sign-in-pending" || exit 1
+
+# config create takes defaults instead of reading answers. Opt in to rclone's
+# shared client explicitly, and let rclone launch the browser for OAuth.
+if ! rclone config create "$remote" drive scope=drive config_shared_client_id=true \
+    --ask-password=false --no-output </dev/null >&2; then
+  drive_error 'Could not sign in to Google Drive.'
+fi
+rm -f -- "$root/.sign-in-pending"
