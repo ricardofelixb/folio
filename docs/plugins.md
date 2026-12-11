@@ -611,6 +611,10 @@ This uses rclone's shared OAuth client, which rclone is retiring. Folio
 also lists remotes you set up yourself with your own
 [OAuth client](https://rclone.org/drive/#making-your-own-client-id).
 
+rclone 1.76 does not expose the Google account email. Folio uses the remote
+name for the sidebar item and its folder under `~/.folio-google-drive/`.
+Adding a remote does not change an existing mount's path.
+
 Opening a drive mounts it until you log out. Files are fetched on demand,
 and rclone caches the data it reads and writes, targeting 10 GiB per mount
 by default. Set `RCLONE_CACHE_DIR`, `RCLONE_VFS_CACHE_MAX_SIZE` or

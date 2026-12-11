@@ -10,6 +10,7 @@ if [ -z "$names" ]; then
 fi
 
 printf '%s\n' "$names" | while IFS= read -r remote; do
+  valid_name "$remote" || continue
   status=
   if mounted "$(mountpoint "$remote")" "$remote" && systemctl --user --quiet is-active "$(unit_for "$remote")"; then
     status=Mounted

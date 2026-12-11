@@ -2,9 +2,7 @@
 . ./drive
 
 remote=${1-}
-case "$remote" in
-  ''|-*|*/*|*:*) drive_error 'Invalid Google Drive remote.' ;;
-esac
+valid_name "$remote" || drive_error 'Invalid Google Drive remote.'
 
 config=$(remotes) || exit 1
 printf '%s\n' "$config" | jq -e --arg name "$remote" '
@@ -17,10 +15,10 @@ fi
 
 umask 077
 mkdir -p -- "$root" || exit 1
-point=$(mountpoint "$remote")
 unit=$(unit_for "$remote") || exit 1
 exec 9>"$root/.$unit.lock"
 flock -w 25 9 || drive_error 'Timed out waiting to mount %1.' "$remote"
+point=$(mountpoint "$remote")
 
 [ ! -L "$point" ] || drive_error 'Mount path for %1 is already in use.' "$remote"
 if mounted "$point" "$remote"; then
@@ -30,10 +28,13 @@ if mounted "$point" "$remote"; then
   fi
   case "$reason" in
     *'Transport endpoint is not connected'*)
-      timeout -k 1s 3s fusermount3 -uz -- "$point" || drive_error 'Could not unmount %1.' "$remote" ;;
+      timeout -k 1s 3s fusermount3 -uz -- "$point" || drive_error 'Could not unmount %1.' "$remote"
+      point=$root/$remote ;;
     *) drive_error 'Google Drive mount for %1 is not responding.' "$remote" ;;
   esac
-elif findmnt --kernel --nocanonicalize --mountpoint "$point" >/dev/null; then
+fi
+
+if [ -L "$point" ] || findmnt --kernel --nocanonicalize --mountpoint "$point" >/dev/null; then
   drive_error 'Mount path for %1 is already in use.' "$remote"
 fi
 

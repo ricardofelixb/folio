@@ -3,18 +3,19 @@
 
 [ "$#" -eq 1 ] || drive_error 'Select a file or folder on Google Drive.'
 case "$1" in
-  "$root"/drive-*/*) entry=${1#"$root"/drive-} ;;
+  "$root"/*/*) entry=${1#"$root"/} ;;
   *) drive_error 'Select a file or folder on Google Drive.' ;;
 esac
-remote=${entry%%/*}
+label=${entry%%/*}
 file=${entry#*/}
-case "$remote" in
-  ''|-*|*:*) drive_error 'Select a file or folder on Google Drive.' ;;
-esac
+valid_name "$label" || drive_error 'Select a file or folder on Google Drive.'
 case "/$file/" in
   *'/../'*|*'/./'*|*'//'*) drive_error 'Select a file or folder on Google Drive.' ;;
 esac
-mounted "$(mountpoint "$remote")" "$remote" || drive_error 'Google Drive remote %1 is not mounted.' "$remote"
+remote=$(mount_table --mountpoint "$root/$label" | jq -r '
+  .filesystems[0].source | strings | select(endswith(":")) | rtrimstr(":")
+')
+valid_name "$remote" || drive_error 'Google Drive remote %1 is not mounted.' "$label"
 
 name=${file##*/}
 # List the parent: lsjson --stat treats a folder as a root and omits its ID.
