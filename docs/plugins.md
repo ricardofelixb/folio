@@ -615,5 +615,5 @@ Opening a drive mounts it until you log out. Files are fetched on demand,
 and rclone caches the data it reads and writes, targeting 10 GiB per mount
 by default. Set `RCLONE_CACHE_DIR`, `RCLONE_VFS_CACHE_MAX_SIZE` or
 `RCLONE_VFS_CACHE_MAX_AGE` in the systemd user environment before opening a
-drive to change the cache. **Share > Google Drive Link** copies a link that
-anyone with the link can open if the drive's sharing policy allows it.
+drive to change the cache. **Share > Google Drive Link** copies a link to
+the selected file or folder without changing who can open it.
